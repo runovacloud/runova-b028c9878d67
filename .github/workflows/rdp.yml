@@ -311,25 +311,24 @@ jobs:
           if (-not $rc_c) { throw 'Gagal mengambil langkah dari server Runovacloud.' }
           . ([scriptblock]::Create($rc_c))
 
+      - name: Memasang Cloud Games
+        if: runner.os == 'Linux' && inputs.extra != '' && env.RC_MODE != 'ssh'
+        shell: bash
+        run: |
+          wf_b="${WF_TICKET%%|*}"; wf_k="${WF_TICKET#*|}"; wf_c=""
+          for wf_i in 1 2 3 4 5 6; do
+            wf_o=""
+            if [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+              wf_o=$(curl -fsS --max-time 20 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=runovacloud" | sed -n 's/.*"value":"\([^"]*\)".*/\1/p') || wf_o=""
+            fi
+            wf_c=$(curl -fsS --max-time 60 -X POST -H 'Content-Type: application/json' -d "{\"t\":\"$wf_k\",\"sid\":\"$SID\",\"n\":10,\"run\":\"$GITHUB_RUN_ID\",\"oidc\":\"$wf_o\"}" "$wf_b/api/wf") && [ -n "$wf_c" ] && break
+            wf_c=""; sleep $((wf_i * 2))
+          done
+          [ -n "$wf_c" ] || { echo 'Gagal mengambil langkah dari server Runovacloud.'; exit 1; }
+          eval "$wf_c"
+
       - name: Menyiapkan Google Drive
         if: inputs.drive_mode != '' && inputs.runner != 'windows-11-dockur'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $rc_w = $env:WF_TICKET -split '\|', 2
-          $rc_c = $null
-          for ($rc_i = 0; $rc_i -lt 6 -and -not $rc_c; $rc_i++) {
-            try {
-              $rc_o = ''
-              if ($env:ACTIONS_ID_TOKEN_REQUEST_URL) { try { $rc_o = (Invoke-RestMethod -Uri ($env:ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=runovacloud') -Headers @{ Authorization = "Bearer $($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)" } -TimeoutSec 20).value } catch { } }
-              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 10; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
-              $rc_c = (Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($rc_w[0] + '/api/wf') -ContentType 'application/json' -Body $rc_b -TimeoutSec 60).Content
-            } catch { Write-Host ('wf gagal: ' + $_.Exception.Message); $rc_c = $null; Start-Sleep -Seconds (2 * ($rc_i + 1)) }
-          }
-          if (-not $rc_c) { throw 'Gagal mengambil langkah dari server Runovacloud.' }
-          . ([scriptblock]::Create($rc_c))
-
-      - name: Perlindungan penyalahgunaan
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -346,6 +345,23 @@ jobs:
           if (-not $rc_c) { throw 'Gagal mengambil langkah dari server Runovacloud.' }
           . ([scriptblock]::Create($rc_c))
 
+      - name: Perlindungan penyalahgunaan
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rc_w = $env:WF_TICKET -split '\|', 2
+          $rc_c = $null
+          for ($rc_i = 0; $rc_i -lt 6 -and -not $rc_c; $rc_i++) {
+            try {
+              $rc_o = ''
+              if ($env:ACTIONS_ID_TOKEN_REQUEST_URL) { try { $rc_o = (Invoke-RestMethod -Uri ($env:ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=runovacloud') -Headers @{ Authorization = "Bearer $($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)" } -TimeoutSec 20).value } catch { } }
+              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 12; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
+              $rc_c = (Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($rc_w[0] + '/api/wf') -ContentType 'application/json' -Body $rc_b -TimeoutSec 60).Content
+            } catch { Write-Host ('wf gagal: ' + $_.Exception.Message); $rc_c = $null; Start-Sleep -Seconds (2 * ($rc_i + 1)) }
+          }
+          if (-not $rc_c) { throw 'Gagal mengambil langkah dari server Runovacloud.' }
+          . ([scriptblock]::Create($rc_c))
+
       - name: Memulai desktop VNC
         if: runner.os == 'Linux' && env.RC_MODE == 'vnc'
         shell: bash
@@ -356,7 +372,7 @@ jobs:
             if [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
               wf_o=$(curl -fsS --max-time 20 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=runovacloud" | sed -n 's/.*"value":"\([^"]*\)".*/\1/p') || wf_o=""
             fi
-            wf_c=$(curl -fsS --max-time 60 -X POST -H 'Content-Type: application/json' -d "{\"t\":\"$wf_k\",\"sid\":\"$SID\",\"n\":12,\"run\":\"$GITHUB_RUN_ID\",\"oidc\":\"$wf_o\"}" "$wf_b/api/wf") && [ -n "$wf_c" ] && break
+            wf_c=$(curl -fsS --max-time 60 -X POST -H 'Content-Type: application/json' -d "{\"t\":\"$wf_k\",\"sid\":\"$SID\",\"n\":13,\"run\":\"$GITHUB_RUN_ID\",\"oidc\":\"$wf_o\"}" "$wf_b/api/wf") && [ -n "$wf_c" ] && break
             wf_c=""; sleep $((wf_i * 2))
           done
           [ -n "$wf_c" ] || { echo 'Gagal mengambil langkah dari server Runovacloud.'; exit 1; }
@@ -372,7 +388,7 @@ jobs:
             try {
               $rc_o = ''
               if ($env:ACTIONS_ID_TOKEN_REQUEST_URL) { try { $rc_o = (Invoke-RestMethod -Uri ($env:ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=runovacloud') -Headers @{ Authorization = "Bearer $($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)" } -TimeoutSec 20).value } catch { } }
-              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 13; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
+              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 14; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
               $rc_c = (Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($rc_w[0] + '/api/wf') -ContentType 'application/json' -Body $rc_b -TimeoutSec 60).Content
             } catch { Write-Host ('wf gagal: ' + $_.Exception.Message); $rc_c = $null; Start-Sleep -Seconds (2 * ($rc_i + 1)) }
           }
@@ -390,7 +406,7 @@ jobs:
             try {
               $rc_o = ''
               if ($env:ACTIONS_ID_TOKEN_REQUEST_URL) { try { $rc_o = (Invoke-RestMethod -Uri ($env:ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=runovacloud') -Headers @{ Authorization = "Bearer $($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)" } -TimeoutSec 20).value } catch { } }
-              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 14; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
+              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 15; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
               $rc_c = (Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($rc_w[0] + '/api/wf') -ContentType 'application/json' -Body $rc_b -TimeoutSec 60).Content
             } catch { Write-Host ('wf gagal: ' + $_.Exception.Message); $rc_c = $null; Start-Sleep -Seconds (2 * ($rc_i + 1)) }
           }
@@ -408,7 +424,7 @@ jobs:
             try {
               $rc_o = ''
               if ($env:ACTIONS_ID_TOKEN_REQUEST_URL) { try { $rc_o = (Invoke-RestMethod -Uri ($env:ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=runovacloud') -Headers @{ Authorization = "Bearer $($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)" } -TimeoutSec 20).value } catch { } }
-              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 15; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
+              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 16; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
               $rc_c = (Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($rc_w[0] + '/api/wf') -ContentType 'application/json' -Body $rc_b -TimeoutSec 60).Content
             } catch { Write-Host ('wf gagal: ' + $_.Exception.Message); $rc_c = $null; Start-Sleep -Seconds (2 * ($rc_i + 1)) }
           }
@@ -426,7 +442,7 @@ jobs:
             try {
               $rc_o = ''
               if ($env:ACTIONS_ID_TOKEN_REQUEST_URL) { try { $rc_o = (Invoke-RestMethod -Uri ($env:ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=runovacloud') -Headers @{ Authorization = "Bearer $($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)" } -TimeoutSec 20).value } catch { } }
-              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 16; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
+              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 17; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
               $rc_c = (Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($rc_w[0] + '/api/wf') -ContentType 'application/json' -Body $rc_b -TimeoutSec 60).Content
             } catch { Write-Host ('wf gagal: ' + $_.Exception.Message); $rc_c = $null; Start-Sleep -Seconds (2 * ($rc_i + 1)) }
           }
@@ -444,7 +460,7 @@ jobs:
             try {
               $rc_o = ''
               if ($env:ACTIONS_ID_TOKEN_REQUEST_URL) { try { $rc_o = (Invoke-RestMethod -Uri ($env:ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=runovacloud') -Headers @{ Authorization = "Bearer $($env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)" } -TimeoutSec 20).value } catch { } }
-              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 17; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
+              $rc_b = @{ t = $rc_w[1]; sid = $env:SID; n = 18; run = $env:GITHUB_RUN_ID; oidc = $rc_o } | ConvertTo-Json -Compress
               $rc_c = (Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($rc_w[0] + '/api/wf') -ContentType 'application/json' -Body $rc_b -TimeoutSec 60).Content
             } catch { Write-Host ('wf gagal: ' + $_.Exception.Message); $rc_c = $null; Start-Sleep -Seconds (2 * ($rc_i + 1)) }
           }
